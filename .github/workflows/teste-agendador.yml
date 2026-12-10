@@ -1,0 +1,18 @@
+name: Teste Agendador
+
+on:
+  schedule:
+    - cron: '13 * * * *'
+
+permissions: {}
+
+jobs:
+  relogio:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Registrar horario
+        run: |
+          echo "UTC:"
+          date -u '+%Y-%m-%d %H:%M:%S'
+          echo "BRT:"
+          TZ=America/Sao_Paulo date '+%Y-%m-%d %H:%M:%S'

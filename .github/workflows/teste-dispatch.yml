@@ -1,0 +1,46 @@
+name: H1 Despertador - teste isolado
+run-name: H1 ${{ inputs.slot }}
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Slot civil BRT ISO-8601
+        required: true
+        type: string
+      nominal_utc:
+        description: Instante nominal UTC ISO-8601
+        required: true
+        type: string
+permissions: {}
+jobs:
+  relogio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Registrar e validar relogio
+        shell: bash
+        env:
+          SLOT: ${{ inputs.slot }}
+          NOMINAL_UTC: ${{ inputs.nominal_utc }}
+        run: |
+          python3 - <<'PY'
+          import os, json, re
+          from datetime import datetime, timezone, timedelta
+          now = datetime.now(timezone.utc)
+          slot = os.environ['SLOT']
+          nominal = os.environ['NOMINAL_UTC']
+          if not re.fullmatch(r'2026-12-(14|15|16|17|18)T(07:17|07:47|08:17|21:47|22:17|22:47)-03:00', slot):
+              raise SystemExit('INVALID_SLOT')
+          expected = datetime.fromisoformat(slot).astimezone(timezone.utc)
+          if nominal != expected.isoformat(timespec='milliseconds').replace('+00:00','Z'):
+              raise SystemExit('INVALID_NOMINAL')
+          if os.environ['GITHUB_REPOSITORY'] != 'AndersonPontess/scheduler-test-2026' or os.environ['GITHUB_REF'] != 'refs/heads/main' or os.environ['GITHUB_EVENT_NAME'] != 'workflow_dispatch' or os.environ['GITHUB_RUN_ATTEMPT'] != '1' or os.environ['GITHUB_ACTOR'] != 'AndersonPontess':
+              raise SystemExit('INVALID_CONTEXT')
+          delay = (now - expected).total_seconds()
+          print(json.dumps(dict(protocol='H1-R1', slot=slot, nominal_utc=nominal,
+              first_step_utc=now.isoformat(), first_step_BRT=now.astimezone(timezone(timedelta(hours=-3))).isoformat(),
+              first_step_delay_s=delay, run_id=os.environ['GITHUB_RUN_ID'], attempt=1,
+              github_received_utc='CONSULTAR_RUN_CREATED_AT', job_started_utc='CONSULTAR_JOB_STARTED_AT')))
+          if delay < 0:
+              raise SystemExit('EARLY_EXECUTION')
+          PY

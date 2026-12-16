@@ -29,7 +29,7 @@ jobs:
           now = datetime.now(timezone.utc)
           slot = os.environ['SLOT']
           nominal = os.environ['NOMINAL_UTC']
-          if not re.fullmatch(r'2026-12-(14|15|16|17|18)T(07:17|07:47|08:17|21:47|22:17|22:47)-03:00', slot):
+          if not re.fullmatch(r'2026-12-(17|18|21|22|23)T(07:17|07:47|08:17|21:47|22:17|22:47)-03:00', slot):
               raise SystemExit('INVALID_SLOT')
           expected = datetime.fromisoformat(slot).astimezone(timezone.utc)
           if nominal != expected.isoformat(timespec='milliseconds').replace('+00:00','Z'):
